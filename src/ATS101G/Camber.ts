@@ -180,8 +180,8 @@ export class Camber {
 
   private matches(currentRadius: number, radius: number, currentCamber: number, camber: number) {
 
-    const radiusMatches = this.roundRadius(currentRadius) === this.roundRadius(radius)
-    const camberMatches = this.roundCamber(currentCamber) === this.roundCamber(camber)
+    const radiusMatches = this.roundValue(currentRadius) === this.roundValue(radius)
+    const camberMatches = this.roundValue(currentCamber) === this.roundValue(camber)
 
     this.log.Debug(`Radius matches = ${radiusMatches}`)
     this.log.Debug(`Camber matches = ${camberMatches}`)
@@ -277,7 +277,7 @@ export class Camber {
     let matchDecimal, matchFraction, whole, numerator, denomenator
 
     if (str.includes('/')) {
-      matchFraction = new RegExp(/(\d*)(-|\s)?(\d+)\/(\d+)\s*("|IN)/g).exec(str)
+      matchFraction = new RegExp(/(\d*)(-|\s|-\s|\s-)?(\d+)\/(\d+)\s*("|IN)/g).exec(str)
       if (matchFraction) {
         whole = Number(matchFraction.at(1) ?? 0)
         numerator = Number(matchFraction.at(3) ?? 0)
@@ -287,7 +287,7 @@ export class Camber {
     }
 
     if (camber === undefined) {
-      matchDecimal = new RegExp(/^([0-9]?[\,\.]?[0-9]+)?["|IN]/g).exec(str)
+      matchDecimal = new RegExp(/([0-9]?[\.]?[0-9]+)?(\s)*("|IN)/g).exec(str)
       if (matchDecimal) {
         camber = Number(matchDecimal.at(1))
       }
@@ -365,14 +365,30 @@ export class Camber {
       return 0
     }
     let value = (Math.pow(length, 2) * 1.5) / camber
-    value = this.roundRadius(value)
+    value = this.roundValue(value)
     this.log.Trace(JSON.stringify({ fn: 'calcRadius', args: { length, camber }, value }))
     return value
   }
 
-  private roundRadius(value: number) {
-    return Math.round(value / 100) * 100
+  private roundValue(value: number) {
+    let factor = .001
+    if (value <= .001) {
+      factor = .001
+    } else if (value <= .0625) {
+      factor = .0625
+    } else if (value <= .5) {
+      factor = .125
+    } else if (value <= 100) {
+      factor = .1255
+    } else if (value <= 1000) {
+      factor = 10
+    } else if (value <= 2000) {
+      factor = 100
+    }
+    return Math.round(value / factor) * factor
   }
+
+  
 
 
   private calcCamber(length: number, radius: number) {
@@ -380,14 +396,12 @@ export class Camber {
       return 0
     }
     let value = (Math.pow(length, 2) * 1.5) / radius
-    value = this.roundCamber(value)
+    value = this.roundValue(value)
     this.log.Trace(JSON.stringify({ fn: 'calcCamber', args: { length, radius }, value }))
     return value
   }
 
-  private roundCamber(value: number) {
-    return Math.round(value / .125) * .125
-  }
+  
 
 
 }
